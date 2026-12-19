@@ -1,0 +1,74 @@
+{
+  "name": "ledger-books",
+  "productName": "LEDGER Books",
+  "version": "1.0.0",
+  "description": "Double-entry bookkeeping that reads your invoices and drafts the journal entries for you.",
+  "main": "main.js",
+  "author": {
+    "name": "LEDGER",
+    "email": "gkmander7@gmail.com"
+  },
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "icon": "node tools/make-icon.js",
+    "test": "node tools/test-engine.js",
+    "smoke": "electron tools/smoke",
+    "start": "electron .",
+    "dist": "electron-builder --win nsis",
+    "store": "electron-builder --win appx",
+    "all": "electron-builder --win nsis appx"
+  },
+  "devDependencies": {
+    "electron": "33.3.1",
+    "electron-builder": "25.1.8"
+  },
+  "build": {
+    "appId": "com.ledger.books",
+    "productName": "LEDGER Books",
+    "copyright": "Copyright (c) 2026",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "renderer/**/*",
+      "vendor/**/*"
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "LEDGER Books"
+    },
+    "appx": {
+      "identityName": "REPLACE.WithPartnerCenterIdentityName",
+      "publisher": "CN=REPLACE-WITH-PARTNER-CENTER-PUBLISHER-ID",
+      "publisherDisplayName": "REPLACE With Your Publisher Display Name",
+      "applicationId": "LEDGERBooks",
+      "displayName": "LEDGER Books",
+      "backgroundColor": "#15171c",
+      "languages": [
+        "en-US"
+      ]
+    },
+    "fileAssociations": [
+      {
+        "ext": "ledger",
+        "name": "LEDGER book",
+        "description": "LEDGER Books accounting file",
+        "role": "Editor"
+      }
+    ]
+  }
+}

@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; worker-src 'self' blob:; connect-src 'self' blob: data:">
+<title>LEDGER Books</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div class="shell">
+
+  <aside class="nav">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><u></u></span>
+      <span class="brand-name">LEDGER<small>Books</small></span>
+    </div>
+
+    <nav class="nav-list">
+      <button class="nav-item is-active" data-view="documents"><span class="k">1</span>Documents</button>
+      <button class="nav-item" data-view="journal"><span class="k">2</span>Journal</button>
+      <button class="nav-item" data-view="ledger"><span class="k">3</span>Ledger</button>
+      <button class="nav-item" data-view="reports"><span class="k">4</span>Reports</button>
+      <button class="nav-item" data-view="accounts"><span class="k">5</span>Accounts</button>
+    </nav>
+
+    <div class="nav-foot">
+      <div class="eq" id="eq-check" title="Assets must equal liabilities plus equity">
+        <span class="lbl">Books balance</span>
+        <span class="eq-state" id="eq-state">—</span>
+      </div>
+      <p class="nav-note" id="save-state">Unsaved book</p>
+    </div>
+  </aside>
+
+  <main class="main">
+
+    <header class="topbar">
+      <div class="topbar-id">
+        <input id="company-name" class="company" value="My Company" aria-label="Company name" spellcheck="false">
+        <span class="topbar-meta">
+          <span id="fy-label">FY ending 31 March</span>
+          <span class="dot">·</span>
+          <select id="currency" aria-label="Currency">
+            <option value="INR">INR ₹</option>
+            <option value="USD">USD $</option>
+            <option value="EUR">EUR €</option>
+            <option value="GBP">GBP £</option>
+            <option value="AUD">AUD $</option>
+            <option value="CAD">CAD $</option>
+          </select>
+        </span>
+      </div>
+      <div class="topbar-actions">
+        <button class="btn btn-ghost btn-sm" id="btn-save">Save</button>
+        <button class="btn btn-sm" id="btn-import">Import documents</button>
+      </div>
+    </header>
+
+    <div class="views">
+
+      <!-- ============ DOCUMENTS ============ -->
+      <section class="view is-active" data-view="documents">
+        <div class="view-head">
+          <h1>Documents</h1>
+          <p>Drop in invoices, bills and receipts. Each one is read on this machine, then turned into a draft journal entry for you to check and post.</p>
+        </div>
+
+        <div class="drop" id="drop">
+          <h2>Drop PDFs here</h2>
+          <p>Or use <b>Import documents</b>. Nothing leaves this computer and the app needs no internet connection.</p>
+          <div class="btn-row">
+            <button class="btn" id="drop-pick">Choose files</button>
+            <button class="btn btn-ghost" id="drop-demo">Load a worked example</button>
+          </div>
+        </div>
+
+        <div class="prog" id="prog" hidden>
+          <div class="prog-track"><div class="prog-fill" id="prog-fill"></div></div>
+          <p class="prog-txt" id="prog-txt"></p>
+        </div>
+
+        <div id="doc-list"></div>
+      </section>
+
+      <!-- ============ JOURNAL ============ -->
+      <section class="view" data-view="journal">
+        <div class="view-head">
+          <h1>Journal</h1>
+          <p>Every entry posts only when debits equal credits. Nothing here can be made to balance by rounding.</p>
+        </div>
+        <div class="btn-row" style="margin-bottom:1rem">
+          <button class="btn" id="btn-new-entry">New entry</button>
+          <button class="btn btn-ghost btn-sm" id="btn-export-journal">Export journal</button>
+        </div>
+        <div id="journal-list"></div>
+      </section>
+
+      <!-- ============ LEDGER ============ -->
+      <section class="view" data-view="ledger">
+        <div class="view-head">
+          <h1>General ledger</h1>
+          <p>Every posting against one account, in date order, with a running balance.</p>
+        </div>
+        <label class="field" style="max-width:26rem">
+          <span class="lbl">Account</span>
+          <select id="ledger-account"></select>
+        </label>
+        <div id="ledger-body"></div>
+      </section>
+
+      <!-- ============ REPORTS ============ -->
+      <section class="view" data-view="reports">
+        <div class="view-head">
+          <h1>Reports</h1>
+          <p>Trial balance, profit and loss, and balance sheet, built from the journal every time you open them.</p>
+        </div>
+        <div class="row-fields">
+          <label class="field"><span class="lbl">From</span><input type="date" id="rep-from"></label>
+          <label class="field"><span class="lbl">To</span><input type="date" id="rep-to"></label>
+          <button class="btn btn-sm btn-ghost" id="btn-export-reports">Export all as CSV</button>
+        </div>
+        <div id="reports-body"></div>
+      </section>
+
+      <!-- ============ ACCOUNTS ============ -->
+      <section class="view" data-view="accounts">
+        <div class="view-head">
+          <h1>Chart of accounts</h1>
+          <p>The list of buckets every amount must land in. Add your own; an account carrying postings cannot be deleted.</p>
+        </div>
+        <div class="btn-row" style="margin-bottom:1rem">
+          <button class="btn" id="btn-new-account">Add account</button>
+        </div>
+        <div id="accounts-body"></div>
+      </section>
+
+    </div>
+  </main>
+</div>
+
+<!-- ============ ENTRY EDITOR ============ -->
+<div class="modal" id="modal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <header class="modal-head">
+      <h2 id="modal-title">Journal entry</h2>
+      <button class="icon-btn" id="modal-close" aria-label="Close">&times;</button>
+    </header>
+    <div class="modal-body">
+      <div class="row-fields">
+        <label class="field"><span class="lbl">Date</span><input type="date" id="e-date"></label>
+        <label class="field grow"><span class="lbl">Narration</span><input type="text" id="e-memo" placeholder="What this entry is for" spellcheck="false"></label>
+        <label class="field"><span class="lbl">Reference</span><input type="text" id="e-ref" placeholder="INV-001" spellcheck="false"></label>
+      </div>
+
+      <div class="lines-head">
+        <span class="lbl">Account</span>
+        <span class="lbl ta-r">Debit</span>
+        <span class="lbl ta-r">Credit</span>
+        <span></span>
+      </div>
+      <div id="e-lines"></div>
+      <button class="btn btn-ghost btn-sm" id="e-add-line" style="margin-top:.6rem">Add line</button>
+
+      <div class="totals" id="e-totals"></div>
+    </div>
+    <footer class="modal-foot">
+      <span class="modal-msg" id="e-msg"></span>
+      <div class="btn-row">
+        <button class="btn btn-ghost" id="e-cancel">Cancel</button>
+        <button class="btn" id="e-post">Post entry</button>
+      </div>
+    </footer>
+  </div>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="../vendor/pdf.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
