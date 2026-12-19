@@ -1,0 +1,20 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.6.0.schema.json
+
+PackageIdentifier: GURKAMAL2004.LedgerBooks
+PackageVersion: 1.0.0
+InstallerType: nullsoft
+Scope: user
+InstallModes:
+  - interactive
+  - silent
+  - silentWithProgress
+UpgradeBehavior: install
+ReleaseDate: 2026-12-18
+FileExtensions:
+  - ledger
+Installers:
+  - Architecture: x64
+    InstallerUrl: https://github.com/GURKAMAL2004/ledger-books/releases/download/v1.0.0/LEDGER.Books.Setup.1.0.0.exe
+    InstallerSha256: 00447CF38D66B31D736A9185D2E2F22C3A0C56E194A67D87CF1726106528A614
+ManifestType: installer
+ManifestVersion: 1.6.0

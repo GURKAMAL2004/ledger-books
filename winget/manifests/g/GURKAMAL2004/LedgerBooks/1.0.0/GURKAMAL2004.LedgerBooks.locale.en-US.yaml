@@ -1,0 +1,44 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.6.0.schema.json
+
+PackageIdentifier: GURKAMAL2004.LedgerBooks
+PackageVersion: 1.0.0
+PackageLocale: en-US
+Publisher: Gurkamal
+PublisherUrl: https://github.com/GURKAMAL2004
+PublisherSupportUrl: https://github.com/GURKAMAL2004/ledger-books/issues
+PackageName: LEDGER Books
+PackageUrl: https://github.com/GURKAMAL2004/ledger-books
+License: Proprietary
+Copyright: Copyright (c) 2026
+ShortDescription: Double-entry bookkeeping that reads your invoices offline and drafts the journal entries.
+Description: |-
+  LEDGER Books is desktop bookkeeping software for Windows. Drop in a PDF invoice and it
+  reads the date, document number, counterparty, net, tax and total on your own machine,
+  guesses the expense account from the description, and proposes a balanced journal entry
+  for you to review and post.
+
+  An entry cannot post unless debits equal credits exactly. Money is held as integer minor
+  units throughout, so no amount ever touches a floating-point number and nothing drifts by
+  a rounding cent. Trial balance, profit and loss, balance sheet and a per-account general
+  ledger are recomputed from the journal every time they are opened, so no stored total can
+  fall out of step with the entries behind it.
+
+  Your books are a plain .ledger file on your own disk. The app makes no network requests
+  at all and works with the connection switched off.
+
+  This is bookkeeping software, not a licensed accountant. Have a qualified professional
+  review anything that goes to a tax authority.
+Moniker: ledger-books
+Tags:
+  - accounting
+  - bookkeeping
+  - double-entry
+  - finance
+  - invoice
+  - ledger
+  - offline
+  - privacy
+  - small-business
+ReleaseNotesUrl: https://github.com/GURKAMAL2004/ledger-books/releases/tag/v1.0.0
+ManifestType: defaultLocale
+ManifestVersion: 1.6.0
