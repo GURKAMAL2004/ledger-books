@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Blog — LEDGER Books</title>
+<meta name="description" content="Notes from building offline double-entry bookkeeping software: money as integers, dates that lie, and what accounting software owes its user.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Public+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<nav class="topnav"><div class="wrap topnav-in">
+  <a class="home" href="../">LEDGER</a>
+  <a href="../#what">What it does</a>
+  <a href="../#get">Download</a>
+  <a href="./">Blog</a>
+  <a href="../privacy.html">Privacy</a>
+  <a href="https://github.com/GURKAMAL2004/ledger-books">Source</a>
+</div></nav>
+
+<main><div class="wrap">
+<section>
+  <span class="lbl">Writing</span>
+  <h1 style="font-size:clamp(2rem,6vw,3rem);margin-top:.4rem">Notes from building<br>accounting software</h1>
+  <p class="col" style="color:var(--ink-2);margin-top:1rem">Specific problems found while building <a href="../">LEDGER Books</a>, written up because the fixes generalise past accounting.</p>
+
+  <div class="posts" style="margin-top:2rem">
+    <a class="post-link" href="wrong-month.html">
+      <span class="lbl">18 December 2026 · 6 min</span>
+      <h3>The one-line bug that would have filed every invoice in the wrong month</h3>
+      <p><code>toISOString()</code> looks like a safe way to get a <code>YYYY-MM-DD</code> string. East of Greenwich it silently reports yesterday — and the books still balance perfectly while the figures sit in the wrong tax period.</p>
+    </a>
+    <a class="post-link" href="money-is-not-a-number.html">
+      <span class="lbl">18 December 2026 · 5 min</span>
+      <h3>Money is not a number</h3>
+      <p>Everyone knows <code>0.1 + 0.2</code> is not <code>0.3</code>. In double-entry bookkeeping the damage is not the lost precision — it is that the one invariant the whole system rests on is an equality check.</p>
+    </a>
+  </div>
+</section>
+</div></main>
+
+<footer><div class="wrap">
+  <p><a href="../">LEDGER Books</a> · <a href="https://github.com/GURKAMAL2004/ledger-books">Source</a> · <a href="../privacy.html">Privacy</a></p>
+</div></footer>
+
+</body>
+</html>

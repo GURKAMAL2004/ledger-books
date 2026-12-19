@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LEDGER Books — bookkeeping that reads your invoices, offline</title>
+<meta name="description" content="Double-entry bookkeeping for Windows. Drop in a PDF invoice and it drafts the journal entry. Nothing uploads, and nothing posts unless the books balance.">
+<meta property="og:title" content="LEDGER Books">
+<meta property="og:description" content="Double-entry bookkeeping for Windows that reads your invoices offline and drafts the journal entries.">
+<meta property="og:type" content="website">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Public+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<nav class="topnav"><div class="wrap topnav-in">
+  <a class="home" href="./">LEDGER</a>
+  <a href="#what">What it does</a>
+  <a href="#arithmetic">The arithmetic</a>
+  <a href="#get">Download</a>
+  <a href="blog/">Blog</a>
+  <a href="privacy.html">Privacy</a>
+  <a href="https://github.com/GURKAMAL2004/ledger-books">Source</a>
+</div></nav>
+
+<header class="mast"><div class="wrap">
+  <span class="lbl">Double-entry bookkeeping · Windows · v1.0.0</span>
+  <h1>LED<span class="mark">G</span>ER<br>Books</h1>
+  <p class="sub">Drop in the invoice. Get back an entry that balances.</p>
+  <p class="deck">Bookkeeping software that reads your PDFs on your own machine, works out what each one is, and drafts the journal entry for you to check. It will not let you post an entry that does not balance, and it never touches the network.</p>
+  <div class="btn-row">
+    <a class="btn" href="https://github.com/GURKAMAL2004/ledger-books/releases/download/v1.0.0/LEDGER.Books.Setup.1.0.0.exe">Download for Windows<small>78 MB · installer</small></a>
+    <a class="btn btn-ghost" href="https://github.com/GURKAMAL2004/ledger-books">Read the source<small>GitHub</small></a>
+  </div>
+</div></header>
+
+<main>
+
+<section id="what"><div class="wrap">
+  <div class="cap"><h2>What it does</h2><span class="leader"></span><span class="ref">01</span></div>
+  <div class="grid">
+    <div class="cell">
+      <span class="lbl">Intake</span>
+      <h3>It reads the invoice</h3>
+      <p>Drop in a PDF. It pulls the date, document number, counterparty, net, tax and total, guesses the expense account from the description, and proposes a balanced entry. Nothing posts until you press the button.</p>
+    </div>
+    <div class="cell">
+      <span class="lbl">Discipline</span>
+      <h3>It refuses bad entries</h3>
+      <p>Debits must equal credits exactly. The Post button stays disabled and shows you the amount you are out by. There is no way to round an entry into balance.</p>
+    </div>
+    <div class="cell">
+      <span class="lbl">Reports</span>
+      <h3>Nothing is cached</h3>
+      <p>Trial balance, profit and loss, balance sheet and a per-account general ledger, all recomputed from the journal every time you open them. No stored total can drift away from the entries behind it.</p>
+    </div>
+    <div class="cell">
+      <span class="lbl">Ownership</span>
+      <h3>The file is yours</h3>
+      <p>Your books are a plain <code>.ledger</code> file wherever you put it. No account, no sign-in, no sync, no subscription that can lock you out of your own history.</p>
+    </div>
+  </div>
+</div></section>
+
+<section id="arithmetic"><div class="wrap">
+  <div class="cap"><h2>Why the arithmetic holds</h2><span class="leader"></span><span class="ref">02</span></div>
+  <div class="col">
+    <p>Most bugs in accounting software are not accounting bugs. They are arithmetic bugs that an accountant then has to find.</p>
+    <p>Money here is stored as <b>integer minor units</b> — paise, cents — everywhere in the program. No amount ever becomes a floating-point number, so nothing drifts by a rounding cent. There is a test that asserts it:</p>
+<pre>is("0.1 + 0.2 === 0.30 exactly",
+   parseMoney("0.1") + parseMoney("0.2"),
+   parseMoney("0.30"));          <span style="opacity:.6">// 10 + 20 === 30</span></pre>
+    <p>The balance sheet reports <code>Assets − (Liabilities + Equity)</code> and expects zero. Because <code>Assets + Expenses = Liabilities + Equity + Income</code> holds for any balanced set of entries, a non-zero difference can only mean the file was edited outside the app — and the app says so on screen rather than quietly absorbing it.</p>
+    <p>The engine ships with 39 unit tests and a headless test that boots the real interface, parses three invoices, posts them, and asserts the books balance. Both run from the repo with <code>npm test</code> and <code>npm run smoke</code>.</p>
+  </div>
+</div></section>
+
+<section id="honest"><div class="wrap">
+  <div class="cap"><h2>What it is not</h2><span class="leader"></span><span class="ref">03</span></div>
+  <div class="col">
+    <p>It is bookkeeping software, not an accountant. It enforces double-entry discipline and arithmetic — it does not know your tax jurisdiction, will not file anything for you, and has no opinion about whether a cost is deductible. Have a qualified professional review anything that goes to a tax authority.</p>
+    <p>It cannot read a scanned invoice. A PDF that is a photograph has no text layer, and rather than guess at numbers it tells you it cannot read the file. There is no OCR.</p>
+    <p>The expense account it picks is a <i>guess</i> from keywords in the description. It is right often enough to save you typing and wrong often enough that you should look before posting.</p>
+    <p>The installer is not code-signed, so Windows will warn you the first time you run it. That is the price of not paying for a certificate; the Microsoft Store build will not have the warning.</p>
+  </div>
+</div></section>
+
+<section id="get"><div class="wrap">
+  <div class="cap"><h2>Download</h2><span class="leader"></span><span class="ref">04</span></div>
+  <div class="tbl">
+    <table>
+      <thead><tr><th>File</th><th class="num">Size</th><th>For</th></tr></thead>
+      <tbody>
+        <tr><td><a href="https://github.com/GURKAMAL2004/ledger-books/releases/download/v1.0.0/LEDGER.Books.Setup.1.0.0.exe">LEDGER Books Setup 1.0.0.exe</a></td><td class="num">78 MB</td><td>Normal Windows installer</td></tr>
+        <tr><td><a href="https://github.com/GURKAMAL2004/ledger-books/releases/download/v1.0.0/LEDGER.Books.1.0.0.appx">LEDGER Books 1.0.0.appx</a></td><td class="num">114 MB</td><td>MSIX package</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="col" style="color:var(--ink-2);font-size:.9rem">Windows 10 or later, 64-bit. On first run SmartScreen will show <i>“Windows protected your PC”</i> because the installer is unsigned — choose <b>More info → Run anyway</b>.</p>
+  <div class="btn-row">
+    <a class="btn" href="https://github.com/GURKAMAL2004/ledger-books/releases/tag/v1.0.0">All releases</a>
+    <a class="btn btn-ghost" href="blog/">Read the blog</a>
+  </div>
+</div></section>
+
+</main>
+
+<footer><div class="wrap">
+  <p><b style="color:var(--ink-2)">Not a licensed accountant.</b> LEDGER Books is bookkeeping software. It enforces double-entry discipline and arithmetic, nothing more. Every decision stays yours.</p>
+  <p>Source at <a href="https://github.com/GURKAMAL2004/ledger-books">github.com/GURKAMAL2004/ledger-books</a> · <a href="privacy.html">Privacy policy</a></p>
+</div></footer>
+
+</body>
+</html>

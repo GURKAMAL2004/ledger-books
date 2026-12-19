@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The one-line bug that would have filed every invoice in the wrong month</title>
+<meta name="description" content="toISOString() looks like a safe way to get YYYY-MM-DD. In any timezone east of UTC it silently reports yesterday — and in accounting software that means filing transactions into the wrong tax period.">
+<meta property="og:title" content="The one-line bug that would have filed every invoice in the wrong month">
+<meta property="og:description" content="toISOString() looks like a safe way to get YYYY-MM-DD. East of UTC it silently reports yesterday.">
+<meta property="og:type" content="article">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Public+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<nav class="topnav"><div class="wrap topnav-in">
+  <a class="home" href="../">LEDGER</a>
+  <a href="../#what">What it does</a>
+  <a href="../#get">Download</a>
+  <a href="./">Blog</a>
+  <a href="../privacy.html">Privacy</a>
+  <a href="https://github.com/GURKAMAL2004/ledger-books">Source</a>
+</div></nav>
+
+<main><div class="wrap">
+<article>
+  <span class="lbl">Engineering</span>
+  <h1 style="font-size:clamp(1.9rem,5.5vw,2.9rem);margin-top:.5rem;max-width:20ch">The one-line bug that would have filed every invoice in the wrong month</h1>
+  <p class="byline">18 December 2026 · 6 min read</p>
+
+  <div class="prose" style="margin-top:1.9rem">
+    <p>I was building a bookkeeping app. It reads a PDF invoice, pulls out the date, and drafts a journal entry. The date handling was four lines long and looked like the most boring code in the project.</p>
+
+<pre>function today() {
+  return new Date().toISOString().slice(0, 10);
+}</pre>
+
+    <p>You have written this. I have written this a hundred times. It returns <code>"2026-12-18"</code>. It is in every tutorial. It is wrong.</p>
+
+    <h2>What actually happens</h2>
+
+    <p><code>toISOString()</code> does exactly what it says: it converts the instant to <b>UTC</b> and formats it. The instant is correct. The calendar date you slice off the front is not necessarily the calendar date where the user is sitting.</p>
+
+    <p>I am in India, UTC+5:30. Consider a user opening the app at half past midnight:</p>
+
+    <div class="tbl"><table>
+      <thead><tr><th>Local time (IST)</th><th>Same instant in UTC</th><th>What <code>slice(0,10)</code> gives</th></tr></thead>
+      <tbody>
+        <tr><td>18 Dec, 00:30</td><td>17 Dec, 19:00</td><td><b style="color:var(--flag)">2026-12-17</b></td></tr>
+        <tr><td>18 Dec, 06:00</td><td>18 Dec, 00:30</td><td>2026-12-18</td></tr>
+      </tbody>
+    </table></div>
+
+    <p>Between midnight and 5:30am, the app reports yesterday. Every day. Silently.</p>
+
+    <p>It gets worse with parsed dates. An invoice says <i>"Invoice Date: 14 November 2026"</i>. We parse it:</p>
+
+<pre>new Date("14 November 2026")
+<span style="opacity:.6">// → 14 Nov 2026, 00:00:00 LOCAL time
+//   = 13 Nov 2026, 18:30:00 UTC</span>
+
+new Date("14 November 2026").toISOString().slice(0, 10)
+<span style="opacity:.6">// → "2026-11-13"</span></pre>
+
+    <p>Parsing a bare date gives you local midnight. Local midnight, converted to UTC, is <i>always</i> the previous day for anyone east of Greenwich. Not sometimes. Every single date, shifted back one day, for roughly half the planet.</p>
+
+    <h2>Why this one actually matters</h2>
+
+    <p>In most software a date off by one is a cosmetic annoyance. In accounting it is not.</p>
+
+    <p>An invoice dated 1 April lands in the previous financial year. In India the FY ends 31 March, so that single invoice moves between tax years. A sales invoice dated 1 July moves between GST return periods. Your quarterly figures are wrong, your return is wrong, and nothing anywhere displays an error — the books still balance perfectly, because a balanced entry posted on the wrong date is still a balanced entry.</p>
+
+    <blockquote>The arithmetic is never wrong. The period is. That is the worst kind of bug, because every check you have says the system is healthy.</blockquote>
+
+    <p>And it only reproduces for users east of UTC, or before dawn, which is to say: never on the developer's machine in London, and never in the test that runs at 2pm.</p>
+
+    <h2>How it got caught</h2>
+
+    <p>Not by reading the code. I wrote that function and reviewed it and saw nothing, because it looks like the idiomatic answer.</p>
+
+    <p>It got caught because I wrote a test that asserted a specific known-good value, rather than one that asserted the code agreed with itself:</p>
+
+<pre>const doc = classifyDocument("inv.pdf",
+  "Invoice No: INV-4471\n" +
+  "Invoice Date: 14 November 2026\n" +
+  "Sub-total 48,200.00\nGST 8,676.00\n" +
+  "Total amount due 56,876.00");
+
+is("date read", doc.date, "2026-11-14");</pre>
+
+    <p>Output:</p>
+
+<pre>  FAIL date read
+         expected "2026-11-14"
+         got      "2026-11-13"</pre>
+
+    <p>Had I written the test the way it is tempting to write tests — <code>expect(doc.date).toBe(formatDate(new Date("14 November 2026")))</code> — it would have passed, because both sides would have been wrong in the same direction. A test that reuses the implementation's own helper to compute the expected value is not a test. It is a tautology with a green tick.</p>
+
+    <h2>The fix</h2>
+
+    <p>Never round-trip through UTC to get a calendar date. Read the local parts directly:</p>
+
+<pre>function ymd(d) {
+  return d.getFullYear() + "-" +
+    String(d.getMonth() + 1).padStart(2, "0") + "-" +
+    String(d.getDate()).padStart(2, "0");
+}
+
+function today() { return ymd(new Date()); }</pre>
+
+    <p><code>getFullYear</code>, <code>getMonth</code> and <code>getDate</code> are the local-calendar accessors. (<code>getUTCFullYear</code> and friends are the ones that would reintroduce the bug.)</p>
+
+    <p>One more trap. If the string you parsed is already in ISO form, do not parse it at all:</p>
+
+<pre>if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw;
+const d = new Date(raw);
+if (!isNaN(d.getTime())) return ymd(d);</pre>
+
+    <p>Because <code>new Date("2026-11-14")</code> is specified to parse as <b>UTC midnight</b>, while <code>new Date("14 November 2026")</code> parses as <b>local midnight</b>. Same apparent date, two different instants, depending on punctuation. Feeding the ISO one back through a local-parts formatter shifts it the other way, and you have reintroduced the bug while trying to fix it.</p>
+
+    <h2>What I would take from this</h2>
+
+    <ul>
+      <li><b>A <code>Date</code> is an instant, not a date.</b> If you want a calendar date, you want a string or a year-month-day triple, and you should decide explicitly whose calendar it is.</li>
+      <li><b>Test against literals you worked out by hand</b>, not against values your own code computes. If the expected value flows through the function under test, the test proves nothing.</li>
+      <li><b>Run something in a non-UTC timezone.</b> A CI box set to UTC will never show you this class of bug. Most of your users are not in UTC.</li>
+      <li><b>In money software, be suspicious of silent correctness.</b> Everything that validates — the trial balance, the balance sheet, the double-entry check — would have passed happily while the figures sat in the wrong quarter.</li>
+    </ul>
+
+    <p>The whole fix was a six-line function. Finding it was one assertion with a hand-written expected value.</p>
+
+    <div class="callout">
+      <span class="lbl">The app</span>
+      <p>This came out of building <a href="../">LEDGER Books</a>, offline double-entry bookkeeping for Windows that reads your invoices and drafts the entries. The test that caught it is <code>tools/test-engine.js</code> in <a href="https://github.com/GURKAMAL2004/ledger-books">the repo</a>.</p>
+    </div>
+  </div>
+</article>
+</div></main>
+
+<footer><div class="wrap">
+  <p><a href="./">← All posts</a> · <a href="../">LEDGER Books</a> · <a href="https://github.com/GURKAMAL2004/ledger-books">Source</a></p>
+</div></footer>
+
+</body>
+</html>

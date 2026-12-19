@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Money is not a number</title>
+<meta name="description" content="Why every amount in an accounting app should be an integer count of the smallest coin, and what breaks the moment you let a float near a balance sheet.">
+<meta property="og:title" content="Money is not a number">
+<meta property="og:description" content="Why every amount in an accounting app should be an integer count of the smallest coin.">
+<meta property="og:type" content="article">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Public+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<nav class="topnav"><div class="wrap topnav-in">
+  <a class="home" href="../">LEDGER</a>
+  <a href="../#what">What it does</a>
+  <a href="../#get">Download</a>
+  <a href="./">Blog</a>
+  <a href="../privacy.html">Privacy</a>
+  <a href="https://github.com/GURKAMAL2004/ledger-books">Source</a>
+</div></nav>
+
+<main><div class="wrap">
+<article>
+  <span class="lbl">Engineering</span>
+  <h1 style="font-size:clamp(2rem,6vw,3.1rem);margin-top:.5rem;max-width:18ch">Money is not a number</h1>
+  <p class="byline">18 December 2026 · 5 min read</p>
+
+  <div class="prose" style="margin-top:1.9rem">
+    <p>Everyone knows the demo:</p>
+
+<pre>0.1 + 0.2
+<span style="opacity:.6">// → 0.30000000000000004</span></pre>
+
+    <p>It gets quoted as a curiosity. In an accounting program it is not a curiosity, it is a design constraint, and the interesting part is not that floats are imprecise — it is <i>where</i> the imprecision surfaces.</p>
+
+    <h2>The part that actually bites</h2>
+
+    <p>A rounding error of 10<sup>-17</sup> on one invoice will never show on a screen that prints two decimal places. It shows up somewhere much worse: in the equality check that the whole system rests on.</p>
+
+    <p>Double-entry bookkeeping has exactly one invariant. Debits equal credits. Every validation, every report, every integrity guarantee is downstream of that one comparison:</p>
+
+<pre>if (totalDebit !== totalCredit) reject();</pre>
+
+    <p>With floats, that comparison is a coin flip on the seventeenth decimal place. Split a ₹100.00 cost across three expense accounts and you get three amounts that print as <code>33.33</code>, <code>33.33</code>, <code>33.34</code> and sum to something that is not <code>100</code>. The user sees three correct-looking numbers and an error message saying the entry does not balance, with no visible reason. Or — far worse, depending on which way you wrote the tolerance — it balances today and fails after you add a fourth line next month.</p>
+
+    <blockquote>The bug is not that the number is slightly wrong. It is that a system whose only guarantee is an equality check has been built on a type for which equality is not reliable.</blockquote>
+
+    <p>The usual patch is an epsilon: <code>Math.abs(d - c) &lt; 0.001</code>. Now think about what that means in an accounting context. You have just written code that says <i>close enough</i> about money. Your trial balance will tie. Your balance sheet will be out by an amount nobody can trace, because you deliberately threw away the evidence.</p>
+
+    <h2>The fix is boring and total</h2>
+
+    <p>Store every amount as an <b>integer count of the smallest unit</b>. Paise. Cents. Never the major unit, never a decimal, anywhere in the program:</p>
+
+<pre>function parseMoney(s) {
+  if (s == null) return 0;
+  let t = String(s).replace(/[^0-9.\-]/g, "").trim();
+  if (!t || t === "-" || t === ".") return 0;
+  const neg = t.charAt(0) === "-";
+  if (neg) t = t.slice(1);
+  const parts = t.split(".");
+  const whole = parts[0] || "0";
+  let frac = (parts[1] || "").slice(0, 2);
+  while (frac.length &lt; 2) frac += "0";
+  const v = parseInt(whole, 10) * 100 + parseInt(frac, 10);
+  return neg ? -v : v;
+}</pre>
+
+    <p>Note what it does <i>not</i> do: there is no <code>parseFloat</code>, and no multiplication by 100. <code>Math.round(parseFloat("1.15") * 100)</code> is the tempting one-liner, and it is a trap — <code>1.15</code> is not exactly representable, so the multiply can land on <code>114.99999999999999</code>. Split the string on the decimal point and parse each half as an integer, and the float never exists.</p>
+
+    <p>Formatting goes back the other way with integer division:</p>
+
+<pre>function fmt(cents) {
+  const neg = cents &lt; 0, a = Math.abs(cents);
+  const s = Math.floor(a / 100).toLocaleString("en-US")
+          + "." + String(a % 100).padStart(2, "0");
+  return neg ? "(" + s + ")" : s;   <span style="opacity:.6">// accountants use brackets</span></pre>
+
+    <p>And now the invariant is an exact integer comparison. <code>totalDebit === totalCredit</code> means what it says. No epsilon, no tolerance, no "close enough".</p>
+
+    <h2>Write the test that sounds too obvious</h2>
+
+    <p>This is in the suite, and it is not a joke:</p>
+
+<pre>is("0.1 + 0.2 === 0.30 exactly",
+   parseMoney("0.1") + parseMoney("0.2"),
+   parseMoney("0.30"));
+<span style="opacity:.6">// 10 + 20 === 30   ✓</span></pre>
+
+    <p>It looks like a test of JavaScript rather than of my code. It is not. It is a tripwire: the day someone refactors <code>parseMoney</code> to use <code>parseFloat</code> because it is shorter, this fails immediately and says exactly why. Tests that encode <i>the reason a decision was made</i> are worth more than tests that cover a line.</p>
+
+    <h2>Where the discipline leaks</h2>
+
+    <p>Integers everywhere is easy to state and easy to break in four places:</p>
+
+    <ul>
+      <li><b>Percentages.</b> Tax at 18% of ₹48,200 is a real division. Decide the rounding rule once, do it in integers (<code>Math.round(net * 18 / 100)</code>), and store the result — never recompute a stored tax figure on the fly, or two parts of the app will disagree.</li>
+      <li><b>JSON round-trips.</b> Integers survive <code>JSON.stringify</code> exactly. Decimals do not. Another reason the stored file holds minor units.</li>
+      <li><b>Importing.</b> Every number arriving from a PDF, a CSV, or a form field is a <i>string</i>. Convert at the boundary and never again.</li>
+      <li><b>Display.</b> One formatting function, used everywhere. The moment a second one appears you have two rounding behaviours.</li>
+    </ul>
+
+    <p>There is also a rule worth adopting for imported documents: if an invoice gives you net, tax and total, do not trust that they agree. Force them to:</p>
+
+<pre>if (sub + tax !== total) sub = total - tax;</pre>
+
+    <p>The total is the number the counterparty will actually be paid, so it wins, and the entry balances by construction rather than by luck.</p>
+
+    <h2>The general version</h2>
+
+    <p>The reason this works is not that integers are magic. It is that <b>money is a discrete quantity that we habitually write in a continuous notation</b>. There is no such thing as ₹33.333. The decimal point is presentation, not data — and the moment you model presentation as data, you inherit all the ambiguity of the notation.</p>
+
+    <p>Find the indivisible unit, count it, and format on the way out.</p>
+
+    <div class="callout">
+      <span class="lbl">The app</span>
+      <p>This is how <a href="../">LEDGER Books</a> works throughout — offline double-entry bookkeeping for Windows that reads your invoices and drafts the entries. 39 tests cover the money handling; the source is on <a href="https://github.com/GURKAMAL2004/ledger-books">GitHub</a>.</p>
+    </div>
+  </div>
+</article>
+</div></main>
+
+<footer><div class="wrap">
+  <p><a href="./">← All posts</a> · <a href="../">LEDGER Books</a> · <a href="https://github.com/GURKAMAL2004/ledger-books">Source</a></p>
+</div></footer>
+
+</body>
+</html>
