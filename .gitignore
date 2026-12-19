@@ -1,3 +1,6 @@
 node_modules/
 dist/
 *.ledger
+GROWTH-MEGA-PROMPT.md
+out/
+.env
