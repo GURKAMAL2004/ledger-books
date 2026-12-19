@@ -6,3 +6,5 @@ out/
 .env
 herald-v11.tmp.md
 herald-*.tmp.md
+~$*
+*.tmp.md
