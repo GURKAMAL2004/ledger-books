@@ -58,7 +58,7 @@ only mention the app if someone asks.
 | r/webdev | either post | fine |
 | r/india, r/IndiaTax | offline GST bookkeeping, no subscription | self-promo rules vary, check |
 | r/smallbusiness | "I got tired of subscription bookkeeping" | must read their promo rule |
-| r/opensource | the repo | fine, source is public |
+| ~~r/opensource~~ | **don't** | the repo has no LICENSE file, so it is all-rights-reserved, not open source. Posting it there invites a correction, fairly. Only post here if you add an OSS licence |
 | r/electronjs | building a desktop app offline | fine |
 
 Never post the same text to several subs the same day. Reddit's spam filter catches it and
