@@ -50,7 +50,7 @@ app.whenReady().then(async () => {
       r.bridge = !!window.ledger;
 
       // click through every view
-      var views = ["documents","journal","ledger","reports","accounts"];
+      var views = ["overview","documents","journal","ledger","reports","accounts"];
       views.forEach(function(v){ setView(v); });
       r.viewsOk = true;
 
@@ -79,6 +79,31 @@ app.whenReady().then(async () => {
       r.modalOpen = document.querySelector("#modal").hidden === false;
       closeEntry();
 
+      // the overview dashboard
+      setView("overview");
+      r.kpiTiles = document.querySelectorAll(".kpi").length;
+      r.overviewPanels = document.querySelectorAll(".panel").length;
+
+      // adding an account through the dialog that replaced window.prompt
+      openAccountModal();
+      r.acctModalOpen = document.querySelector("#acct-modal").hidden === false;
+      r.suggestedCode = document.querySelector("#acct-code").value;
+      document.querySelector("#acct-code").value = "6750";
+      document.querySelector("#acct-name").value = "Travel and conveyance";
+      saveAccount();
+      r.acctAdded = !!accountByCode("6750");
+      r.acctModalClosed = document.querySelector("#acct-modal").hidden === true;
+
+      // a duplicate code must be refused, not silently accepted
+      openAccountModal();
+      document.querySelector("#acct-code").value = "6750";
+      document.querySelector("#acct-name").value = "Duplicate";
+      saveAccount();
+      r.duplicateRefused = document.querySelector("#acct-modal").hidden === false;
+      closeAccountModal();
+
+      r.stillBalanced = trialBalance(null).balanced && balanceSheet(null).difference === 0;
+
       return r;
     } catch (err) {
       return { error: err && err.message, stack: err && err.stack };
@@ -94,7 +119,20 @@ app.whenReady().then(async () => {
   console.log("  balance sheet diff     " + result.sheetDifference);
   console.log("  all views rendered     " + result.rendered);
   console.log("  entry editor opens     " + result.modalOpen);
+  console.log("  overview KPI tiles     " + result.kpiTiles);
+  console.log("  overview panels        " + result.overviewPanels);
+  console.log("  account dialog opens   " + result.acctModalOpen + " (suggested " + result.suggestedCode + ")");
+  console.log("  account added          " + result.acctAdded);
+  console.log("  duplicate code refused " + result.duplicateRefused);
+  console.log("  books still balance    " + result.stillBalanced);
   if (result.error) problems.push("page threw: " + result.error + "\n" + result.stack);
+  if (result.kpiTiles !== 4) problems.push("expected 4 KPI tiles, got " + result.kpiTiles);
+  if (result.overviewPanels !== 2) problems.push("expected 2 overview panels, got " + result.overviewPanels);
+  if (!result.acctModalOpen) problems.push("account dialog did not open");
+  if (!result.acctAdded) problems.push("account was not added through the dialog");
+  if (!result.acctModalClosed) problems.push("account dialog stayed open after a valid save");
+  if (!result.duplicateRefused) problems.push("a duplicate account code was accepted");
+  if (!result.stillBalanced) problems.push("books stopped balancing after UI interaction");
   if (result.trialBalanced === false) problems.push("trial balance did not balance in the live page");
   if (result.sheetDifference !== 0) problems.push("balance sheet out by " + result.sheetDifference);
   if (result.docs !== 3) problems.push("expected 3 demo documents, got " + result.docs);

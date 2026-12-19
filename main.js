@@ -86,11 +86,12 @@ function buildMenu() {
     {
       label: "View",
       submenu: [
-        { label: "Documents", accelerator: "CmdOrCtrl+1", click: () => send("menu:view", "documents") },
-        { label: "Journal", accelerator: "CmdOrCtrl+2", click: () => send("menu:view", "journal") },
-        { label: "Ledger", accelerator: "CmdOrCtrl+3", click: () => send("menu:view", "ledger") },
-        { label: "Reports", accelerator: "CmdOrCtrl+4", click: () => send("menu:view", "reports") },
-        { label: "Chart of accounts", accelerator: "CmdOrCtrl+5", click: () => send("menu:view", "accounts") },
+        { label: "Overview", accelerator: "CmdOrCtrl+1", click: () => send("menu:view", "overview") },
+        { label: "Documents", accelerator: "CmdOrCtrl+2", click: () => send("menu:view", "documents") },
+        { label: "Journal", accelerator: "CmdOrCtrl+3", click: () => send("menu:view", "journal") },
+        { label: "Ledger", accelerator: "CmdOrCtrl+4", click: () => send("menu:view", "ledger") },
+        { label: "Reports", accelerator: "CmdOrCtrl+5", click: () => send("menu:view", "reports") },
+        { label: "Chart of accounts", accelerator: "CmdOrCtrl+6", click: () => send("menu:view", "accounts") },
         { type: "separator" },
         { role: "reload" }, { role: "toggleDevTools" }, { type: "separator" },
         { role: "resetZoom" }, { role: "zoomIn" }, { role: "zoomOut" }, { type: "separator" },

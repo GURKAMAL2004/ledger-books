@@ -25,6 +25,7 @@ const sandbox = {
     querySelector: () => stubEl(),
     querySelectorAll: () => [],
     createElement: () => stubEl(),
+    createTextNode: (t) => ({ nodeValue: String(t), textContent: String(t) }),
     addEventListener: () => {}
   },
   window: {}          // no window.ledger, no pdfjsLib -> offline boot path

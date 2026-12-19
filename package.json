@@ -1,7 +1,7 @@
 {
   "name": "ledger-books",
   "productName": "LEDGER Books",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Double-entry bookkeeping that reads your invoices and drafts the journal entries for you.",
   "main": "main.js",
   "author": {

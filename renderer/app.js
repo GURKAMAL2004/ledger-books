@@ -249,6 +249,7 @@ function setView(v) {
   view = v;
   $$(".nav-item").forEach(function (b) { b.classList.toggle("is-active", b.dataset.view === v); });
   $$(".view").forEach(function (s) { s.classList.toggle("is-active", s.dataset.view === v); });
+  if (v === "overview") renderOverview();
   if (v === "journal") renderJournal();
   if (v === "ledger") renderLedger();
   if (v === "reports") renderReports();
@@ -256,11 +257,184 @@ function setView(v) {
   if (v === "documents") renderDocuments();
 }
 
+/* ---------------------------------------------------------------- overview */
+function money(cents, cls) {
+  var s = el("div", "v" + (cents < 0 ? " neg" : "") + (cls ? " " + cls : ""));
+  s.appendChild(el("span", "cur", sym()));
+  s.appendChild(document.createTextNode(fmt(cents)));
+  return s;
+}
+
+function fyStart() {
+  // Financial year containing today, from the company's FY end (MM-DD).
+  var parts = (book.company.fyEnd || "03-31").split("-");
+  var endM = parseInt(parts[0], 10), endD = parseInt(parts[1], 10);
+  var now = new Date();
+  var endThisYear = new Date(now.getFullYear(), endM - 1, endD);
+  var startYear = now > endThisYear ? now.getFullYear() : now.getFullYear() - 1;
+  var d = new Date(startYear, endM - 1, endD);
+  d.setDate(d.getDate() + 1);
+  return ymd(d);
+}
+
+function renderOverview() {
+  var host = $("#overview-body");
+  host.textContent = "";
+
+  var b = balances(null);
+  var cash = (b["1000"] || 0) + (b["1010"] || 0);
+  var receivable = b["1100"] || 0;
+  var payable = -(b["2000"] || 0);
+  var pl = profitAndLoss(fyStart(), null);
+  var bs = balanceSheet(null);
+  var drafts = book.documents.filter(function (d) { return d.status !== "posted"; });
+
+  $("#ov-greeting").textContent = book.company.name || "Overview";
+  $("#ov-sub").textContent = book.journal.length
+    ? "Financial year from " + fyStart() + " · every figure recomputed from " +
+      book.journal.length + (book.journal.length === 1 ? " entry" : " entries")
+    : "Nothing posted yet. Import a document or add an entry to begin.";
+
+  /* ---- KPI tiles ---- */
+  var kpis = el("div", "kpis");
+  function tile(label, cents, sub, cls) {
+    var c = el("div", "kpi " + (cls || ""));
+    c.appendChild(el("span", "lbl", label));
+    c.appendChild(money(cents));
+    if (sub) c.appendChild(el("div", "sub", sub));
+    kpis.appendChild(c);
+  }
+  tile("Cash on hand", cash, "Bank and petty cash", cash > 0 ? "good" : "");
+  tile("Owed to you", receivable, "Accounts receivable", "info");
+  tile("You owe", payable, "Accounts payable", payable > 0 ? "warn" : "");
+  tile(pl.net >= 0 ? "Profit this year" : "Loss this year", pl.net,
+    "Since " + fyStart(), pl.net >= 0 ? "good" : "warn");
+  host.appendChild(kpis);
+
+  if (!book.journal.length && !book.documents.length) {
+    var es = el("div", "empty-state");
+    var mark = el("span", "mark");
+    mark.innerHTML = "<i></i><i></i><i></i><u></u>";
+    es.appendChild(mark);
+    es.appendChild(el("h3", null, "Your books are empty"));
+    es.appendChild(el("p", null, "Drop a few invoices in and LEDGER will read them and draft the entries. Or post the first entry by hand — it only takes a moment."));
+    var row = el("div", "btn-row");
+    var b1 = el("button", "btn", "Import documents");
+    b1.addEventListener("click", pickDocuments);
+    var b2 = el("button", "btn btn-ghost", "Load a worked example");
+    b2.addEventListener("click", function () { $("#drop-demo").click(); setView("overview"); });
+    row.appendChild(b1); row.appendChild(b2);
+    es.appendChild(row);
+    host.appendChild(es);
+    return;
+  }
+
+  /* ---- panels ---- */
+  var panels = el("div", "panels");
+
+  // recent entries
+  var p1 = el("div", "panel");
+  var h1 = el("div", "panel-head");
+  h1.appendChild(el("h2", null, "Recent entries"));
+  var see = el("button", "btn btn-ghost btn-sm", "Open journal");
+  see.addEventListener("click", function () { setView("journal"); });
+  h1.appendChild(see);
+  p1.appendChild(h1);
+  var b1b = el("div", "panel-body");
+  var recent = book.journal.slice().sort(function (x, y) { return x.date < y.date ? 1 : -1; }).slice(0, 7);
+  if (!recent.length) {
+    b1b.appendChild(el("p", "empty", "No entries posted yet."));
+  } else {
+    recent.forEach(function (e) {
+      var t = entryTotals(e);
+      var r = el("div", "row");
+      r.appendChild(el("span", "d", e.date));
+      r.appendChild(el("span", "t", e.memo || "(no narration)"));
+      r.appendChild(el("span", "a", sym() + fmt(t.debit)));
+      b1b.appendChild(r);
+    });
+  }
+  p1.appendChild(b1b);
+  panels.appendChild(p1);
+
+  // needs attention
+  var p2 = el("div", "panel");
+  var h2 = el("div", "panel-head");
+  h2.appendChild(el("h2", null, "Needs attention"));
+  p2.appendChild(h2);
+  var b2b = el("div", "panel-body");
+  var items = 0;
+
+  if (drafts.length) {
+    items++;
+    var t1 = el("div", "todo");
+    t1.appendChild(el("span", "dot"));
+    var w1 = el("div");
+    w1.appendChild(el("b", null, drafts.length + (drafts.length === 1 ? " document" : " documents") + " not posted"));
+    w1.appendChild(el("span", null, "Read and drafted, waiting for you to check them."));
+    t1.appendChild(w1);
+    var go1 = el("button", null, "Review");
+    go1.addEventListener("click", function () { setView("documents"); });
+    t1.appendChild(go1);
+    b2b.appendChild(t1);
+  }
+
+  if (bs.difference !== 0) {
+    items++;
+    var t2 = el("div", "todo");
+    t2.appendChild(el("span", "dot"));
+    var w2 = el("div");
+    w2.appendChild(el("b", null, "Balance sheet is out by " + sym() + fmt(Math.abs(bs.difference))));
+    w2.appendChild(el("span", null, "This should be impossible. The file was probably edited outside the app."));
+    t2.appendChild(w2);
+    b2b.appendChild(t2);
+  }
+
+  if (dirty) {
+    items++;
+    var t3 = el("div", "todo");
+    t3.appendChild(el("span", "dot"));
+    var w3 = el("div");
+    w3.appendChild(el("b", null, "Unsaved changes"));
+    w3.appendChild(el("span", null, "Autosaved locally, but not written to your book file yet."));
+    t3.appendChild(w3);
+    var go3 = el("button", null, "Save");
+    go3.addEventListener("click", function () { doSave(false).then(function () { renderOverview(); }); });
+    t3.appendChild(go3);
+    b2b.appendChild(t3);
+  }
+
+  if (!items) {
+    var ok = el("div", "todo");
+    ok.appendChild(el("span", "dot ok"));
+    var w4 = el("div");
+    w4.appendChild(el("b", null, "Nothing outstanding"));
+    w4.appendChild(el("span", null, "Every document is posted and the books balance."));
+    ok.appendChild(w4);
+    b2b.appendChild(ok);
+  }
+  p2.appendChild(b2b);
+  panels.appendChild(p2);
+
+  host.appendChild(panels);
+}
+
 function paintSaveState() {
   var n = $("#save-state");
   n.textContent = dirty ? "Unsaved changes" : "Saved";
   n.classList.toggle("dirty", dirty);
   paintEquation();
+  paintBadge();
+  if (view === "overview") renderOverview();
+}
+
+/** Count of documents read but not yet posted, shown on the Documents tab. */
+function paintBadge() {
+  var n = book.documents.filter(function (d) { return d.status !== "posted"; }).length;
+  var b = $("#badge-docs");
+  if (!b) return;
+  b.textContent = String(n);
+  b.hidden = n === 0;
 }
 
 function paintEquation() {
@@ -844,7 +1018,37 @@ function draftFor(doc) {
 function renderDocuments() {
   var host = $("#doc-list");
   host.textContent = "";
+  paintBadge();
   if (!book.documents.length) return;
+
+  var pending = book.documents.filter(function (d) { return d.status !== "posted"; }).length;
+  if (pending > 1) {
+    var bar = el("div", "btn-row");
+    bar.style.margin = "1.25rem 0 .25rem";
+    var all = el("button", "btn btn-sm", "Post all " + pending + " drafts");
+    all.addEventListener("click", function () {
+      var posted = 0;
+      book.documents.forEach(function (d) {
+        if (d.status === "posted") return;
+        var e = draftFor(d);
+        if (validateEntry(e) !== null) return;
+        book.journal.push(e);
+        d.journalId = e.id;
+        d.status = "posted";
+        posted++;
+      });
+      markDirty();
+      renderDocuments();
+      toast(posted + (posted === 1 ? " entry posted" : " entries posted"));
+    });
+    bar.appendChild(all);
+    var note = el("span", "hint");
+    note.style.alignSelf = "center";
+    note.style.marginTop = "0";
+    note.textContent = "Check them first — the expense account is a guess.";
+    bar.appendChild(note);
+    host.appendChild(bar);
+  }
 
   book.documents.slice().reverse().forEach(function (doc) {
     var card = el("div", "doc");
@@ -1114,7 +1318,9 @@ $("#rep-from").addEventListener("change", renderReports);
 $("#rep-to").addEventListener("change", renderReports);
 
 document.addEventListener("keydown", function (e) {
-  if (e.key === "Escape" && !$("#modal").hidden) closeEntry();
+  if (e.key !== "Escape") return;
+  if (!$("#modal").hidden) { closeEntry(); return; }
+  if (!$("#acct-modal").hidden) closeAccountModal();
 });
 
 $("#btn-export-journal").addEventListener("click", function () {
@@ -1130,21 +1336,68 @@ $("#btn-export-reports").addEventListener("click", function () {
   });
 });
 
-$("#btn-new-account").addEventListener("click", function () {
-  var code = prompt("Account code (e.g. 6700)");
-  if (!code) return;
-  code = code.trim();
-  if (accountByCode(code)) { toast("That code is already used"); return; }
-  var name = prompt("Account name");
-  if (!name) return;
-  var type = prompt("Type: asset, liability, equity, income or expense", "expense");
-  if (!type || TYPE_ORDER.indexOf(type.trim().toLowerCase()) === -1) { toast("Unknown account type"); return; }
-  book.accounts.push({ code: code, name: name.trim(), type: type.trim().toLowerCase() });
+/* ---- add account (proper dialog, not a browser prompt) ---- */
+function openAccountModal() {
+  $("#acct-code").value = suggestCode("expense");
+  $("#acct-name").value = "";
+  $("#acct-msg").textContent = "";
+  $("#acct-msg").className = "modal-msg";
+  var exp = document.querySelector('input[name="acct-type"][value="expense"]');
+  if (exp) exp.checked = true;
+  $("#acct-modal").hidden = false;
+  setTimeout(function () { $("#acct-name").focus(); }, 30);
+}
+function closeAccountModal() { $("#acct-modal").hidden = true; }
+
+/** Next free code in the block that type usually occupies. */
+function suggestCode(type) {
+  var base = { asset: 1000, liability: 2000, equity: 3000, income: 4000, expense: 6000 }[type] || 6000;
+  var used = book.accounts.map(function (a) { return parseInt(a.code, 10); })
+    .filter(function (n) { return n >= base && n < base + 1000; });
+  var n = base;
+  while (used.indexOf(n) !== -1) n += 100;
+  while (accountByCode(String(n))) n += 10;
+  return String(n);
+}
+
+function currentType() {
+  var r = document.querySelector('input[name="acct-type"]:checked');
+  return r ? r.value : "expense";
+}
+
+function saveAccount() {
+  var code = $("#acct-code").value.trim();
+  var name = $("#acct-name").value.trim();
+  var type = currentType();
+  var msg = $("#acct-msg");
+
+  function bad(t) { msg.textContent = t; msg.className = "modal-msg bad"; }
+
+  if (!/^[0-9A-Za-z-]{2,10}$/.test(code)) return bad("Give the account a short code, like 6700.");
+  if (accountByCode(code)) return bad("Code " + code + " is already used by " + accountByCode(code).name + ".");
+  if (name.length < 2) return bad("Give the account a name.");
+
+  book.accounts.push({ code: code, name: name, type: type });
   book.accounts.sort(function (a, b) { return a.code < b.code ? -1 : 1; });
   markDirty();
   renderAccounts();
   refreshAccountPickers();
+  closeAccountModal();
+  toast(code + " " + name + " added");
+}
+
+$("#btn-new-account").addEventListener("click", openAccountModal);
+$("#acct-cancel").addEventListener("click", closeAccountModal);
+$("#acct-close").addEventListener("click", closeAccountModal);
+$("#acct-save").addEventListener("click", saveAccount);
+$("#acct-types").addEventListener("change", function () {
+  // Keep the suggested code in the right block while the user has not typed one.
+  var cur = $("#acct-code").value.trim();
+  var looksSuggested = /^[0-9]{4}$/.test(cur);
+  if (looksSuggested) $("#acct-code").value = suggestCode(currentType());
 });
+$("#acct-name").addEventListener("keydown", function (e) { if (e.key === "Enter") saveAccount(); });
+$("#acct-code").addEventListener("keydown", function (e) { if (e.key === "Enter") saveAccount(); });
 
 /* drag and drop */
 var drop = $("#drop");
@@ -1207,7 +1460,7 @@ if (window.ledger) {
       dirty = false;
       syncCompanyFields();
       refreshAccountPickers();
-      setView("documents");
+      setView("overview");
       paintSaveState();
       toast("New book");
     });
@@ -1256,11 +1509,11 @@ if (window.ledger) {
           }
         } catch (e) { /* start fresh */ }
       }
-      setView("documents");
+      setView("overview");
       paintSaveState();
     });
   } else {
-    setView("documents");
+    setView("overview");
     paintSaveState();
   }
 })();

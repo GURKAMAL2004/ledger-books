@@ -17,11 +17,12 @@
     </div>
 
     <nav class="nav-list">
-      <button class="nav-item is-active" data-view="documents"><span class="k">1</span>Documents</button>
-      <button class="nav-item" data-view="journal"><span class="k">2</span>Journal</button>
-      <button class="nav-item" data-view="ledger"><span class="k">3</span>Ledger</button>
-      <button class="nav-item" data-view="reports"><span class="k">4</span>Reports</button>
-      <button class="nav-item" data-view="accounts"><span class="k">5</span>Accounts</button>
+      <button class="nav-item is-active" data-view="overview"><span class="k">1</span>Overview</button>
+      <button class="nav-item" data-view="documents"><span class="k">2</span>Documents<span class="badge" id="badge-docs" hidden>0</span></button>
+      <button class="nav-item" data-view="journal"><span class="k">3</span>Journal</button>
+      <button class="nav-item" data-view="ledger"><span class="k">4</span>Ledger</button>
+      <button class="nav-item" data-view="reports"><span class="k">5</span>Reports</button>
+      <button class="nav-item" data-view="accounts"><span class="k">6</span>Accounts</button>
     </nav>
 
     <div class="nav-foot">
@@ -59,8 +60,17 @@
 
     <div class="views">
 
+      <!-- ============ OVERVIEW ============ -->
+      <section class="view is-active" data-view="overview">
+        <div class="view-head">
+          <h1 id="ov-greeting">Overview</h1>
+          <p id="ov-sub">Where the books stand right now, recomputed from every entry.</p>
+        </div>
+        <div id="overview-body"></div>
+      </section>
+
       <!-- ============ DOCUMENTS ============ -->
-      <section class="view is-active" data-view="documents">
+      <section class="view" data-view="documents">
         <div class="view-head">
           <h1>Documents</h1>
           <p>Drop in invoices, bills and receipts. Each one is read on this machine, then turned into a draft journal entry for you to check and post.</p>
@@ -169,6 +179,46 @@
       <div class="btn-row">
         <button class="btn btn-ghost" id="e-cancel">Cancel</button>
         <button class="btn" id="e-post">Post entry</button>
+      </div>
+    </footer>
+  </div>
+</div>
+
+<!-- ============ NEW ACCOUNT ============ -->
+<div class="modal" id="acct-modal" hidden>
+  <div class="modal-card modal-sm" role="dialog" aria-modal="true" aria-labelledby="acct-title">
+    <header class="modal-head">
+      <h2 id="acct-title">Add an account</h2>
+      <button class="icon-btn" id="acct-close" aria-label="Close">&times;</button>
+    </header>
+    <div class="modal-body">
+      <div class="row-fields" style="margin-bottom:0">
+        <label class="field" style="width:7rem">
+          <span class="lbl">Code</span>
+          <input type="text" id="acct-code" placeholder="6700" spellcheck="false" inputmode="numeric">
+        </label>
+        <label class="field grow">
+          <span class="lbl">Name</span>
+          <input type="text" id="acct-name" placeholder="Travel and conveyance" spellcheck="false">
+        </label>
+      </div>
+      <fieldset class="type-field" id="acct-types">
+        <legend class="lbl" style="margin-bottom:.4rem">Type</legend>
+        <div class="seg">
+          <label><input type="radio" name="acct-type" value="asset"><span>Asset</span></label>
+          <label><input type="radio" name="acct-type" value="liability"><span>Liability</span></label>
+          <label><input type="radio" name="acct-type" value="equity"><span>Equity</span></label>
+          <label><input type="radio" name="acct-type" value="income"><span>Income</span></label>
+          <label><input type="radio" name="acct-type" value="expense" checked><span>Expense</span></label>
+        </div>
+      </fieldset>
+      <p class="hint" id="acct-hint">Expenses and assets carry a debit balance. Income, liabilities and equity carry a credit balance.</p>
+    </div>
+    <footer class="modal-foot">
+      <span class="modal-msg" id="acct-msg"></span>
+      <div class="btn-row">
+        <button class="btn btn-ghost" id="acct-cancel">Cancel</button>
+        <button class="btn" id="acct-save">Add account</button>
       </div>
     </footer>
   </div>

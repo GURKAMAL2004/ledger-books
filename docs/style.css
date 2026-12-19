@@ -84,6 +84,11 @@ section{padding:clamp(2rem,6vw,3.5rem) 0}
 .btn-row{display:flex;gap:.6rem;flex-wrap:wrap;margin-top:1.4rem}
 .btn small{display:block;font-weight:400;font-size:.7rem;opacity:.75;font-family:var(--mono)}
 
+.price-note{
+  margin-top:1rem;max-width:52ch;font-size:.82rem;color:var(--ink-3);
+  border-left:2px solid var(--flag);padding-left:.8rem;
+}
+
 /* feature grid */
 .grid{display:grid;gap:1px;background:var(--rule);border:1px solid var(--rule)}
 @media(min-width:700px){.grid{grid-template-columns:1fr 1fr}}
