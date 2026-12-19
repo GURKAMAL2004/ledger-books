@@ -28,7 +28,7 @@
 </div></nav>
 
 <header class="mast"><div class="wrap">
-  <span class="lbl">Double-entry bookkeeping · Windows · v1.0.0</span>
+  <span class="lbl">Double-entry bookkeeping · Windows · v1.1.1</span>
   <h1>LED<span class="mark">G</span>ER<br>Books</h1>
   <p class="sub">Drop in the invoice. Get back an entry that balances.</p>
   <p class="deck">Bookkeeping software that reads your PDFs on your own machine, works out what each one is, and drafts the journal entry for you to check. It will not let you post an entry that does not balance, and it never touches the network.</p>
@@ -76,7 +76,7 @@
    parseMoney("0.1") + parseMoney("0.2"),
    parseMoney("0.30"));          <span style="opacity:.6">// 10 + 20 === 30</span></pre>
     <p>The balance sheet reports <code>Assets − (Liabilities + Equity)</code> and expects zero. Because <code>Assets + Expenses = Liabilities + Equity + Income</code> holds for any balanced set of entries, a non-zero difference can only mean the file was edited outside the app — and the app says so on screen rather than quietly absorbing it.</p>
-    <p>The engine ships with 39 unit tests and a headless test that boots the real interface, parses three invoices, posts them, and asserts the books balance. Both run from the repo with <code>npm test</code> and <code>npm run smoke</code>.</p>
+    <p>The engine ships with 47 unit tests and a headless test that boots the real interface, parses three invoices, posts them, adds an account, refuses a duplicate code, and asserts the books still balance. Both run from the repo with <code>npm test</code> and <code>npm run smoke</code>.</p>
   </div>
 </div></section>
 
@@ -96,14 +96,14 @@
     <table>
       <thead><tr><th>File</th><th class="num">Size</th><th>For</th></tr></thead>
       <tbody>
-        <tr><td><a href="https://github.com/GURKAMAL2004/ledger-books/releases/latest">LEDGER Books Setup 1.1.0.exe</a></td><td class="num">78 MB</td><td>Normal Windows installer</td></tr>
-        <tr><td><a href="https://github.com/GURKAMAL2004/ledger-books/releases/latest">LEDGER Books 1.1.0.appx</a></td><td class="num">114 MB</td><td>MSIX package</td></tr>
+        <tr><td><a href="https://github.com/GURKAMAL2004/ledger-books/releases/latest">LEDGER Books Setup 1.1.1.exe</a></td><td class="num">78 MB</td><td>Normal Windows installer</td></tr>
+        <tr><td><a href="https://github.com/GURKAMAL2004/ledger-books/releases/latest">LEDGER Books 1.1.1.appx</a></td><td class="num">114 MB</td><td>MSIX package</td></tr>
       </tbody>
     </table>
   </div>
   <p class="col" style="color:var(--ink-2);font-size:.9rem">Windows 10 or later, 64-bit. On first run SmartScreen will show <i>“Windows protected your PC”</i> because the installer is unsigned — choose <b>More info → Run anyway</b>.</p>
   <div class="btn-row">
-    <a class="btn" href="https://github.com/GURKAMAL2004/ledger-books/releases/tag/v1.0.0">All releases</a>
+    <a class="btn" href="https://github.com/GURKAMAL2004/ledger-books/releases">All releases</a>
     <a class="btn btn-ghost" href="blog/">Read the blog</a>
   </div>
 </div></section>
