@@ -5,6 +5,10 @@ and will not let an entry post unless debits equal credits.
 
 Books are a plain `.ledger` JSON file on your own disk. The app never touches the network.
 
+**Site:** https://gurkamal2004.github.io/ledger-books/
+**Download:** https://github.com/GURKAMAL2004/ledger-books/releases/latest
+**Privacy policy:** https://gurkamal2004.github.io/ledger-books/privacy.html
+
 ---
 
 ## Running it during development

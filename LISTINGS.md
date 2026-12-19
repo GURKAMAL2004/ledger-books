@@ -98,8 +98,9 @@ These are slow-burn but they are where someone with a budget looks.
 1. **Screenshots.** Every directory wants at least one, 1366×768 or larger. Open the app,
    load the worked example, post the entries, and capture the Documents, Journal and
    Reports views.
-2. **A privacy policy URL.** `PRIVACY.md` has the text; it needs to live at a public URL.
-   The landing page can host it.
+2. ~~**A privacy policy URL.**~~ Done — live at
+   <https://gurkamal2004.github.io/ledger-books/privacy.html>. Paste that into the Store
+   submission and into every directory that asks.
 3. **Decide the price** before Capterra and G2 — changing it later resets reviews.
 4. **Your email is public.** `package.json` and `PRIVACY.md` both carry
    `gkmander7@gmail.com`, and it is now in a public repo. Consider a separate support
