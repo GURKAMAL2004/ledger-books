@@ -94,9 +94,8 @@ Upload the `.appx` from `dist/` under **Packages** in your submission.
 
 ### 5. What the Store will also ask for
 
-- **A privacy policy URL.** Required because the app opens user files. A single page saying
-  "LEDGER Books stores your books on your own device and transmits nothing" is enough — the
-  LEDGER landing page can host it.
+- **A privacy policy URL.** Required because the app opens user files. Already live — paste
+  <https://gurkamal2004.github.io/ledger-books/privacy.html> straight into the submission.
 - **Age rating questionnaire** — business software, so it is quick.
 - **Store listing**: description, at least one screenshot (1366×768 or larger), and the
   category *Business*.
