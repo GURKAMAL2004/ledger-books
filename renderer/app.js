@@ -67,6 +67,8 @@ var DEFAULT_ACCOUNTS = [
 
 var TYPE_ORDER = ["asset", "liability", "equity", "income", "expense"];
 var TYPE_LABEL = { asset: "Assets", liability: "Liabilities", equity: "Equity", income: "Income", expense: "Expenses" };
+/* Singulars are spelled out: stripping a trailing "s" turns Liabilities into "Liabilitie". */
+var TYPE_ONE = { asset: "Asset", liability: "Liability", equity: "Equity", income: "Income", expense: "Expense" };
 /** Debit-normal types carry a positive balance as a debit. */
 function isDebitNormal(type) { return type === "asset" || type === "expense"; }
 
@@ -479,7 +481,7 @@ function renderAccounts() {
       var tr = el("tr");
       tr.appendChild(el("td", "mono", a.code));
       tr.appendChild(el("td", null, a.name));
-      tr.appendChild(el("td", null, TYPE_LABEL[a.type].replace(/s$/, "")));
+      tr.appendChild(el("td", null, TYPE_ONE[a.type] || a.type));
       var bc = el("td", "num" + (shown < 0 ? " neg" : ""), shown ? fmt(shown) : "—");
       tr.appendChild(bc);
 
@@ -968,7 +970,11 @@ function classifyDocument(name, text) {
   if (sub + tax !== total) sub = total - tax;
 
   var noM = text.match(/(?:invoice|bill|document)\s*(?:no\.?|number|#)\s*:?\s*([A-Za-z0-9\/\-]{2,24})/i);
-  var vendorM = text.match(/(?:from|vendor|supplier|sold\s+by|billed\s+by)\s*:?\s*\n?\s*([A-Z][A-Za-z0-9&.,'\- ]{2,50})/);
+  // Specific vendor labels first, case-insensitively. A bare "from" is too
+  // loose to lead with — and without the /i flag "Billed by:" never matched,
+  // so the counterparty fell through to whoever was in "Bill To".
+  var vendorM = text.match(/(?:billed\s+by|sold\s+by|supplied\s+by|vendor|supplier|seller)\s*:?\s*\n?\s*([A-Z][A-Za-z0-9&.,'\- ]{2,50})/i)
+    || text.match(/\bfrom\s*:\s*\n?\s*([A-Z][A-Za-z0-9&.,'\- ]{2,50})/i);
   var billToM = text.match(/(?:bill\s*(?:ed)?\s*to|invoice\s+to|customer)\s*:?\s*\n?\s*([A-Z][A-Za-z0-9&.,'\- ]{2,50})/i);
 
   var weAreBilled = false;
@@ -989,7 +995,10 @@ function classifyDocument(name, text) {
     direction: isSales ? "sale" : "purchase",
     number: noM ? noM[1].trim() : "",
     date: grabDate(text),
-    counterparty: (vendorM && vendorM[1].trim()) || (billToM && billToM[1].trim()) || "",
+    // Both sides are kept. Which one is "the other party" depends on the
+    // direction, and the direction can be flipped by the user afterwards.
+    vendor: (vendorM && vendorM[1].trim()) || "",
+    billTo: (billToM && billToM[1].trim()) || "",
     total: total,
     tax: tax,
     net: sub,
@@ -999,10 +1008,16 @@ function classifyDocument(name, text) {
   };
 }
 
+/** The other side of the transaction: our customer on a sale, our supplier on a purchase. */
+function partyFor(doc) {
+  if (doc.direction === "sale") return doc.billTo || doc.vendor || doc.counterparty || "";
+  return doc.vendor || doc.billTo || doc.counterparty || "";
+}
+
 /** Build the proposed entry for a document, without posting it. */
 function draftFor(doc) {
   var lines = [];
-  var memo = (doc.direction === "sale" ? "Invoice to " : "Bill from ") + (doc.counterparty || "unnamed party");
+  var memo = (doc.direction === "sale" ? "Invoice to " : "Bill from ") + (partyFor(doc) || "unnamed party");
   if (doc.direction === "sale") {
     lines.push({ account: "1100", debit: doc.total, credit: 0 });
     lines.push({ account: "4000", debit: 0, credit: doc.net });
@@ -1069,7 +1084,7 @@ function renderDocuments() {
       facts.appendChild(el("dd", null, v));
     }
     fact("Date", doc.date);
-    fact("Party", doc.counterparty || "—");
+    fact(doc.direction === "sale" ? "Customer" : "Supplier", partyFor(doc) || "—");
     fact("Number", doc.number || "—");
     fact("Net", sym() + fmt(doc.net));
     fact("Tax", sym() + fmt(doc.tax));

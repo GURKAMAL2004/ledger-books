@@ -176,6 +176,30 @@ is("drafted entry balances", S.validateEntry(draft), null);
 const dt = S.entryTotals(draft);
 is("drafted debits === credits", dt.debit, dt.credit);
 
+// On a purchase the other party is the supplier; on a sale it is the customer.
+is("purchase party is the supplier", S.partyFor(doc), "Harbourside Freight Services");
+
+const saleDoc = S.classifyDocument("sale.pdf",
+  "TAX INVOICE\nInvoice Date: 20 November 2026\n" +
+  "Billed by: My Company\nBill To: Acme Retail Partners\n" +
+  "Consulting services\nSub-total 180,000.00\nGST 32,400.00\nTotal amount due 212,400.00");
+saleDoc.direction = "sale";
+is("sale party is the customer", S.partyFor(saleDoc), "Acme Retail Partners");
+saleDoc.direction = "purchase";
+is("flipping direction flips the party", S.partyFor(saleDoc), "My Company");
+
+const capDoc = S.classifyDocument("cap.pdf",
+  "TAX INVOICE\nInvoice Date: 2 November 2026\n" +
+  "Billed by: Northwind Cloud Hosting\nBill To: My Company\n" +
+  "Annual software subscription\nSub-total 24,000.00\nGST 4,320.00\nTotal amount due 28,320.00");
+is("'Billed by:' is matched case-insensitively", capDoc.vendor, "Northwind Cloud Hosting");
+is("'Bill To:' is captured separately", capDoc.billTo, "My Company");
+
+// Account type singulars must be spelled out, not s-stripped.
+is("liability singular", S.TYPE_ONE.liability, "Liability");
+is("asset singular", S.TYPE_ONE.asset, "Asset");
+is("expense singular", S.TYPE_ONE.expense, "Expense");
+
 const swDoc = S.classifyDocument("sw.pdf",
   "TAX INVOICE\nInvoice Date: 2 November 2026\nAnnual software subscription and hosting\n" +
   "Sub-total 24,000.00\nGST 4,320.00\nTotal amount due 28,320.00");
